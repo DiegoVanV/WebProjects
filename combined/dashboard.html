@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — Evenementen</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Dashboard</h1>
+    <nav><a href="index.html">Terug naar kalender</a></nav>
+  </header>
+  <main>
+    <section class="charts">
+      <div class="chart-card">
+        <h3>Top 10 tickets verkocht</h3>
+        <div style="height:400px">
+          <canvas id="ticketsChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Social Buzz vs Tickets (correlatie)</h3>
+        <div style="height:400px">
+          <canvas id="scatterChart"></canvas>
+        </div>
+      </div>
+    </section>
+    <p style="margin-top:18px;color:#555">Data: <code>https://curio-lesmateriaal.github.io/futureevents/events.json</code></p>
+  </main>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

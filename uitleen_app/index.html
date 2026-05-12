@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BredaGames</title>
+    <link rel="stylesheet" href="public/css/styles.css" />
+</head>
+
+<body>
+<div class="container">
+    <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <img src="https://via.placeholder.com/60x60?text=Logo" class="logo" alt="">
+                <h1>BredaGames</h1>
+            </div>
+            <img src="https://via.placeholder.com/110x50?text=Xbox" class="xbox-logo" alt="">
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav">
+            <button class="nav-btn active" onclick="showScreen(event,'home')">Home</button>
+            <button class="nav-btn" onclick="showScreen(event,'producten')">Alle items</button>
+            <button class="nav-btn" onclick="showScreen(event,'aanbod')">Item uploaden</button>
+            <button class="nav-btn" onclick="showScreen(event,'contact')">Contact</button>
+            <button class="nav-btn" onclick="showScreen(event,'admin')">Beheer</button>
+        </nav>
+
+        <!-- Home Screen -->
+        <div id="home" class="screen active">
+            <div class="hero">
+                <div class="hero-text">
+                    <h2>Verkoop je Xbox-games snel en makkelijk</h2>
+                    <p>Heb je games die je niet meer speelt? BredaGames koopt ze direct van je over.</p>
+                    <button class="button button-primary" onclick="showScreen(event,'aanbod')">Verkoop nu</button>
+                </div>
+                <div class="hero-center">
+                    <img src="https://via.placeholder.com/140x140?text=Xbox+logo" class="xbox-large" alt="Xbox logo">
+                </div>
+            </div>
+            <div class="home-info">
+                <p>Placeholder tekst over het bedrijf en contactgegevens.</p>
+            </div>
+        </div>
+
+        <!-- Producten (grid) -->
+        <div id="producten" class="screen">
+            <h2>Alle producten</h2>
+            <div class="product-grid">
+                <div class="product-card">
+                    <div class="product-photo">foto van product</div>
+                    <div class="product-meta">
+                        <div class="product-title">Halo Infinite</div>
+                        <div class="product-price">€15</div>
+                    </div>
+                </div>
+                <div class="product-card">
+                    <div class="product-photo">foto van product</div>
+                    <div class="product-meta">
+                        <div class="product-title">FIFA 24</div>
+                        <div class="product-price">€10</div>
+                    </div>
+                </div>
+                <div class="product-card">
+                    <div class="product-photo">foto van product</div>
+                    <div class="product-meta">
+                        <div class="product-title">Forza Horizon</div>
+                        <div class="product-price">€20</div>
+                    </div>
+                </div>
+                <div class="product-card">
+                    <div class="product-photo">foto van product</div>
+                    <div class="product-meta">
+                        <div class="product-title">Gears 5</div>
+                        <div class="product-price">€12</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aanbod (upload) -->
+        <div id="aanbod" class="screen">
+            <h2>Item uploaden</h2>
+            <div class="form-grid">
+                <form class="form form-left">
+                    <div class="form-group">
+                        <label for="titel">Titel van het spel *</label>
+                        <input id="titel" type="text" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prijs">Vraagprijs (€) *</label>
+                        <input id="prijs" type="number" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="staat">Staat *</label>
+                        <select id="staat" required>
+                            <option value="">-- Kies --</option>
+                            <option>Als nieuw</option>
+                            <option>Zeer goed</option>
+                            <option>Gebruikt</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Contact e-mail *</label>
+                        <input id="email" type="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="opmerking">Opmerking (optioneel)</label>
+                        <textarea id="opmerking" rows="4"></textarea>
+                    </div>
+                    <button class="button button-primary" type="submit">Upload item</button>
+                </form>
+                <div class="form-right">
+                    <label>Foto's (minstens 1)</label>
+                    <div class="upload-box">Upload foto</div>
+                    <p class="hint">Je kunt meerdere foto's toevoegen. Het eerste plaatje wordt als cover gebruikt.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact -->
+        <div id="contact" class="screen">
+            <h2>Contact</h2>
+            <div class="card">
+                <p><strong>Email:</strong> info@bredagames.nl</p>
+                <p><strong>Telefoon:</strong> 06-12345678</p>
+                <p><strong>Locatie:</strong> Breda</p>
+            </div>
+        </div>
+
+        <!-- Product Detail -->
+        <div id="product" class="screen">
+            <h2>Product</h2>
+            <div class="product-detail">
+                <div class="detail-left">
+                    <div class="detail-field"><strong>Titel:</strong> Halo Infinite</div>
+                    <div class="detail-field"><strong>Vraagprijs:</strong> €15</div>
+                    <div class="detail-field"><strong>Staat:</strong> Gebruikt</div>
+                    <div class="detail-field"><strong>Contact:</strong> verkoper@example.com</div>
+                </div>
+                <div class="detail-right">
+                    <div class="product-photo large">foto van product</div>
+                    <div class="admin-actions">
+                        <button class="accept">Accepteren</button>
+                        <button class="reject">Afwijzen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin -->
+        <div id="admin" class="screen">
+            <h2>Beheer aanbiedingen</h2>
+            <table class="admin-table">
+                <tr>
+                    <th>Titel</th>
+                    <th>Prijs</th>
+                    <th>Status</th>
+                    <th>Actie</th>
+                </tr>
+                <tr>
+                    <td>Halo Infinite</td>
+                    <td>€15</td>
+                    <td>Open</td>
+                    <td>
+                        <button class="accept">Accepteren</button>
+                        <button class="reject">Afwijzen</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>FIFA 24</td>
+                    <td>€10</td>
+                    <td>Open</td>
+                    <td>
+                        <button class="accept">Accepteren</button>
+                        <button class="reject">Afwijzen</button>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">
+        © 2026 BredaGames
+    </footer>
+
+    <script src="public/js/app.js"></script>
+</body>
+</html>

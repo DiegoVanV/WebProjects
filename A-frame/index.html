@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/aframe-physics-system@4.0.1/dist/aframe-physics-system.min.js"></script>
+        <style>
+            #hud {
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                color: white;
+                font-size: 20px;
+                font-family: Arial;
+                z-index: 100;
+            }
+            #score, #health, #ammo {
+                margin: 10px 0;
+                background: rgba(0,0,0,0.5);
+                padding: 10px;
+                border-radius: 5px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="hud">
+            <div id="score">Score: 0</div>
+            <div id="health">Health: 100</div>
+            <div id="ammo">Ammo: 30/999</div>
+        </div>
+
+        <a-scene physics="gravity: -15">
+
+        <!-- Player -->
+        <a-entity id="player"
+                    camera
+                    look-controls
+                    wasd-controls="acceleration: 100"
+                    jump-controls
+                    position="0 1.6 5"
+                    dynamic-body="shape: sphere; mass: 1; linearDamping: 0.001">
+            
+            <!-- Weapon (Rifle in hand) -->
+            <a-entity id="weapon"
+                position="0.3 -0.3 -0.6"
+                rotation="0 0 -20">
+                <!-- Barrel -->
+                <a-box position="0 0 0" width="0.1" height="0.05" depth="0.4" color="#333"></a-box>
+                <!-- Stock -->
+                <a-box position="0 0.05 0.2" width="0.08" height="0.08" depth="0.2" color="#8B4513"></a-box>
+                <!-- Scope -->
+                <a-cylinder position="0 0.1 0" radius="0.03" height="0.15" color="#666"></a-cylinder>
+            </a-entity>
+
+            <!-- Crosshair -->
+            <a-entity
+                cursor="rayOrigin: mouse"
+                raycaster="objects: .enemy"
+                position="0 0 -1"
+                geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+                material="color: lime; shader: flat">
+            </a-entity>
+        </a-entity>
+
+        <!-- Licht -->
+        <a-light type="ambient" intensity="0.6"></a-light>
+        <a-light type="directional" position="1 2 1"></a-light>
+
+        <!-- Sky -->
+        <a-sky color="#87CEEB"></a-sky>
+
+        <!-- Vloer -->
+        <a-plane rotation="-90 0 0" width="50" height="50" color="#444" position="0 0 0" static-body></a-plane>
+
+        <!-- Enemies -->
+        <a-entity id="enemy1" class="enemy" position="-5 1.5 -10" dynamic-body="shape: box; mass: 0.5">
+            <a-box color="red" width="0.8" height="1.5" depth="0.8"></a-box>
+            <a-sphere position="0 0.9 0" radius="0.4" color="orange"></a-sphere>
+        </a-entity>
+
+        <a-entity id="enemy2" class="enemy" position="5 1.5 -15" dynamic-body="shape: box; mass: 0.5">
+            <a-box color="red" width="0.8" height="1.5" depth="0.8"></a-box>
+            <a-sphere position="0 0.9 0" radius="0.4" color="orange"></a-sphere>
+        </a-entity>
+
+        <a-entity id="enemy3" class="enemy" position="0 1.5 -20" dynamic-body="shape: box; mass: 0.5">
+            <a-box color="red" width="0.8" height="1.5" depth="0.8"></a-box>
+            <a-sphere position="0 0.9 0" radius="0.4" color="orange"></a-sphere>
+        </a-entity>
+
+        </a-scene>
+
+    <script>
+        // Game variables
+        let score = 0;
+        let health = 100;
+        let ammo = 30;
+        let maxAmmo = 30;
+        let totalAmmo = 999;
+        const player = document.getElementById('player');
+        const scene = document.querySelector('a-scene');
+
+        // Jump component
+        AFRAME.registerComponent('jump-controls', {
+            init() {
+                this.jumpForce = 10;
+                this.canJump = false;
+                let self = this;
+
+                this.el.addEventListener('body-loaded', () => {
+                    self.el.body.addEventListener('collide', () => {
+                        self.canJump = true;
+                    });
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space' && self.canJump && self.el.body) {
+                        self.el.body.velocity.y = self.jumpForce;
+                        self.canJump = false;
+                    }
+                });
+            },
+            tick() {
+                if (this.el.body && this.el.body.position.y < 2) {
+                    this.canJump = true;
+                }
+            }
+        });
+
+        // Enemy behavior
+        AFRAME.registerComponent('enemy-ai', {
+            init() {
+                this.shootCooldown = 0;
+            },
+            tick() {
+                const playerPos = player.getAttribute('position');
+                const enemyPos = this.el.getAttribute('position');
+                const distance = Math.sqrt(
+                    Math.pow(playerPos.x - enemyPos.x, 2) +
+                    Math.pow(playerPos.z - enemyPos.z, 2)
+                );
+
+                // Move towards player if within 30 units
+                if (distance < 30 && distance > 1.5) {
+                    const direction = {
+                        x: playerPos.x - enemyPos.x,
+                        z: playerPos.z - enemyPos.z
+                    };
+                    const length = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+                    const speed = 0.25; // Veel sneller nu
+
+                    if (this.el.body) {
+                        this.el.body.velocity.x = (direction.x / length) * speed;
+                        this.el.body.velocity.z = (direction.z / length) * speed;
+                    }
+
+                    // Shoot at player if within 20 units
+                    if (distance < 20 && this.shootCooldown <= 0) {
+                        this.shootEnemyBullet(direction, length);
+                        this.shootCooldown = 1.0; // Schiet elke 1.0 seconde
+                    }
+                }
+
+                this.shootCooldown -= 0.016; // 60fps
+            },
+            shootEnemyBullet(direction, length) {
+                const enemyPos = this.el.getAttribute('position');
+                const bulletStart = {
+                    x: enemyPos.x + (direction.x / length) * 0.7,
+                    y: enemyPos.y + 0.5,
+                    z: enemyPos.z + (direction.z / length) * 0.7
+                };
+
+                const bullet = document.createElement('a-sphere');
+                bullet.setAttribute('position', `${bulletStart.x} ${bulletStart.y} ${bulletStart.z}`);
+                bullet.setAttribute('radius', '0.08');
+                bullet.setAttribute('color', '#FF6600');
+                bullet.setAttribute('class', 'enemy-bullet');
+                
+                scene.appendChild(bullet);
+
+                // Move bullet naar player
+                setTimeout(() => {
+                    const moveInterval = setInterval(() => {
+                        if (!bullet.parentNode) {
+                            clearInterval(moveInterval);
+                            return;
+                        }
+                        const pos = bullet.getAttribute('position');
+                        const newPos = {
+                            x: pos.x + (direction.x / length) * 0.4,
+                            y: pos.y,
+                            z: pos.z + (direction.z / length) * 0.4
+                        };
+                        bullet.setAttribute('position', `${newPos.x} ${newPos.y} ${newPos.z}`);
+                    }, 50);
+
+                    setTimeout(() => {
+                        if (bullet.parentNode) {
+                            bullet.parentNode.removeChild(bullet);
+                        }
+                    }, 4000);
+                }, 50);
+
+                // Check hit with player
+                const checkHit = setInterval(() => {
+                    if (!bullet.parentNode) {
+                        clearInterval(checkHit);
+                        return;
+                    }
+                    const bPos = bullet.getAttribute('position');
+                    const pPos = player.getAttribute('position');
+                    const dist = Math.sqrt(
+                        Math.pow(pPos.x - bPos.x, 2) +
+                        Math.pow(pPos.y - bPos.y, 2) +
+                        Math.pow(pPos.z - bPos.z, 2)
+                    );
+
+                    if (dist < 0.8) {
+                        health -= 10;
+                        updateHUD();
+                        if (bullet.parentNode) {
+                            bullet.parentNode.removeChild(bullet);
+                        }
+                        clearInterval(checkHit);
+
+                        if (health <= 0) {
+                            console.log("Game Over! Score: " + score);
+                            alert("Game Over! Score: " + score);
+                            location.reload();
+                        }
+                    }
+                }, 50);
+            }
+        });
+
+        // Maak enemies AI
+        document.querySelectorAll('.enemy').forEach(enemy => {
+            enemy.setAttribute('enemy-ai', '');
+        });
+
+        // Shoot functie
+        function shoot() {
+            if (ammo <= 0) {
+                console.log("Geen ammo!");
+                return;
+            }
+
+            ammo--;
+            updateHUD();
+
+            const camera = document.querySelector('[camera]');
+            const from = camera.getAttribute('position');
+            const direction = new THREE.Vector3(0, 0, -1);
+            direction.applyQuaternion(camera.object3D.quaternion);
+            
+            // Offset bullet zeg 0.5 unit voor uit de camera
+            const bulletStart = {
+                x: from.x + direction.x * 0.5,
+                y: from.y + direction.y * 0.5,
+                z: from.z + direction.z * 0.5
+            };
+
+            // Maak bullet
+            const bullet = document.createElement('a-sphere');
+            bullet.setAttribute('position', `${bulletStart.x} ${bulletStart.y} ${bulletStart.z}`);
+            bullet.setAttribute('radius', '0.05');
+            bullet.setAttribute('color', 'yellow');
+            bullet.setAttribute('velocity', `${direction.x * 30} ${direction.y * 30} ${direction.z * 30}`);
+            bullet.setAttribute('class', 'bullet');
+            
+            scene.appendChild(bullet);
+
+            // Set velocity na body load
+            setTimeout(() => {
+                if (bullet.body) {
+                    bullet.body.velocity.x = direction.x * 40;
+                    bullet.body.velocity.y = direction.y * 40;
+                    bullet.body.velocity.z = direction.z * 40;
+                }
+            }, 50);
+
+            // Verwijder bullet na 5 seconden
+            setTimeout(() => {
+                if (bullet.parentNode) {
+                    bullet.parentNode.removeChild(bullet);
+                }
+            }, 5000);
+
+            // Check collision met enemies
+            const checkHit = setInterval(() => {
+                document.querySelectorAll('.enemy').forEach(enemy => {
+                    const ePos = enemy.getAttribute('position');
+                    const bPos = bullet.getAttribute('position');
+                    const dist = Math.sqrt(
+                        Math.pow(ePos.x - bPos.x, 2) +
+                        Math.pow(ePos.y - bPos.y, 2) +
+                        Math.pow(ePos.z - bPos.z, 2)
+                    );
+
+                    if (dist < 1) {
+                        score += 10;
+                        updateHUD();
+                        enemy.parentNode.removeChild(enemy);
+                        clearInterval(checkHit);
+                        if (bullet.parentNode) {
+                            bullet.parentNode.removeChild(bullet);
+                        }
+
+                        // Spawn new enemy
+                        spawnEnemy();
+                    }
+                });
+
+                if (!bullet.parentNode) {
+                    clearInterval(checkHit);
+                }
+            }, 50);
+        }
+
+        // Reload
+        function reload() {
+            if (totalAmmo > 0) {
+                const ammoNeeded = maxAmmo - ammo;
+                const ammoTaken = Math.min(ammoNeeded, totalAmmo);
+                ammo += ammoTaken;
+                totalAmmo -= ammoTaken;
+                updateHUD();
+            }
+        }
+
+        // Spawn nieuwe enemy
+        function spawnEnemy() {
+            const x = (Math.random() - 0.5) * 20;
+            const z = -15 - Math.random() * 10;
+            
+            const enemy = document.createElement('a-entity');
+            enemy.setAttribute('class', 'enemy');
+            enemy.setAttribute('position', `${x} 1.5 ${z}`);
+            enemy.setAttribute('dynamic-body', 'shape: box; mass: 0.5');
+            enemy.setAttribute('enemy-ai', '');
+
+            const box = document.createElement('a-box');
+            box.setAttribute('color', 'red');
+            box.setAttribute('width', '0.8');
+            box.setAttribute('height', '1.5');
+            box.setAttribute('depth', '0.8');
+            
+            const head = document.createElement('a-sphere');
+            head.setAttribute('position', '0 0.9 0');
+            head.setAttribute('radius', '0.4');
+            head.setAttribute('color', 'orange');
+
+            enemy.appendChild(box);
+            enemy.appendChild(head);
+            scene.appendChild(enemy);
+        }
+
+AFRAME.registerComponent('enemy-ai', {
+    init() {
+        this.speed = 4;
+        this.stopDistance = 6;
+        this.shootDistance = 55;
+        this.fireRate = 1000; // ms
+        this.lastShot = 0;
+    },
+
+    tick(time, delta) {
+        if (!player.body) return;
+
+        const playerPos = player.object3D.position;
+        const enemyObj = this.el.object3D;
+        const enemyPos = enemyObj.position;
+
+        const dx = playerPos.x - enemyPos.x;
+        const dz = playerPos.z - enemyPos.z;
+
+        const distance = Math.sqrt(dx*dx + dz*dz);
+
+        // Kijk naar speler
+        this.el.object3D.lookAt(
+            playerPos.x,
+            enemyPos.y,
+            playerPos.z
+        );
+
+        // ========= BEWEGING =========
+        if (distance < 25 && distance > this.stopDistance) {
+            const dirX = dx / distance;
+            const dirZ = dz / distance;
+
+            if (this.el.body) {
+                this.el.body.velocity.x = dirX * this.speed;
+                this.el.body.velocity.z = dirZ * this.speed;
+            }
+        } else {
+            if (this.el.body) {
+                this.el.body.velocity.x = 0;
+                this.el.body.velocity.z = 0;
+            }
+        }
+
+        // ========= SCHIETEN =========
+        if (distance < this.shootDistance && time - this.lastShot > this.fireRate) {
+            this.lastShot = time;
+            this.shootAtPlayer();
+        }
+    },
+
+    shootAtPlayer() {
+        const bullet = document.createElement('a-sphere');
+
+        const start = this.el.object3D.position.clone();
+        start.y += 0.8;
+
+        bullet.setAttribute('radius', '0.07');
+        bullet.setAttribute('color', 'orange');
+        bullet.setAttribute('position', start);
+        bullet.setAttribute('class', 'enemyBullet');
+        bullet.setAttribute('dynamic-body', 'shape: sphere; mass: 0.1');
+
+        scene.appendChild(bullet);
+
+        const dir = new THREE.Vector3();
+        dir.subVectors(player.object3D.position, start).normalize();
+
+        setTimeout(() => {
+            if (bullet.body) {
+                bullet.body.velocity.x = dir.x * 15;
+                bullet.body.velocity.y = dir.y * 15;
+                bullet.body.velocity.z = dir.z * 15;
+            }
+        }, 50);
+
+        // hit check
+        const hitCheck = setInterval(() => {
+            if (!bullet.parentNode) return clearInterval(hitCheck);
+
+            const bPos = bullet.object3D.position;
+            const pPos = player.object3D.position;
+
+            const dist = bPos.distanceTo(pPos);
+
+            if (dist < 1.2) {
+                health -= 10;
+                updateHUD();
+
+                // kleine knockback
+                if (player.body) {
+                    player.body.velocity.y = 3;
+                }
+
+                bullet.remove();
+                clearInterval(hitCheck);
+            }
+        }, 30);
+
+        setTimeout(() => bullet.remove(), 4000);
+    }
+});
+
+
+        // Update HUD
+        function updateHUD() {
+            document.getElementById('score').textContent = `Score: ${score}`;
+            document.getElementById('health').textContent = `Health: ${health}`;
+            document.getElementById('ammo').textContent = `Ammo: ${ammo}/${totalAmmo}`;
+        }
+
+        // Click to shoot
+        document.addEventListener('click', shoot);
+
+        // shift to reload
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'shift') {
+                reload();
+            }
+        });
+
+        updateHUD();
+    </script>
+
+    </body>
+</html>

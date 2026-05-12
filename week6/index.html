@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build Your Own Cocktail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="script.js"></script>
+</head>
+<body class="bg-gradient-to-r from-green-200 to-orange-200 min-h-screen flex flex-col items-center py-10">
+
+  <h1 class="text-4xl font-bold text-green-700 mb-6">🍸 Build Your Own Cocktail</h1>
+
+  <div class="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md text-center">
+    <label for="ingredient-select" class="block text-lg font-semibold text-gray-700 mb-2">Choose an Ingredient:</label>
+    <select id="ingredient-select" class="w-full p-2 border-2 border-green-500 rounded-lg focus:outline-none focus:border-green-700">
+      <option value="">-- Select an ingredient --</option>
+      <option value="Vodka">Vodka</option>
+      <option value="Rum">Rum</option>
+      <option value="Gin">Gin</option>
+      <option value="Tequila">Tequila</option>
+      <option value="Whiskey">Whiskey</option>
+      <option value="Lime">Lime</option>
+      <option value="Cola">Cola</option>
+      <option value="Orange juice">Orange Juice</option>
+      <option value="Triple sec">Triple Sec</option>
+      <option value="Coconut cream">Coconut Cream</option>
+    </select>
+
+    <button id="search-button" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 mt-4 rounded-lg transition">
+      Search Cocktails
+    </button>
+  </div>
+
+  <div id="cocktail-results" class="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-11/12 max-w-5xl"></div>
+
+</body>
+</html>
